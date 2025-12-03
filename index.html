@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A E T H E R | Kinetic Spin</title>
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;600&family=Syncopate:wght@400;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ----------------------------------------------------------------
+           1. CORE VARIABLES & RESET
+           ---------------------------------------------------------------- */
+        :root {
+            --bg-color: #030303;
+            --text-main: #ffffff;
+            --accent: #00f2ff; /* Cyan Neon */
+            --accent-secondary: #ff0055; /* Magenta Neon */
+            
+            /* Dynamic Variables */
+            --skew: 0deg;
+            --bg-rotate: 0deg;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Manrope', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+        
+        @media (pointer: fine) {
+            body { cursor: none; }
+        }
+
+        /* ----------------------------------------------------------------
+           2. VISUAL FX LAYERS
+           ---------------------------------------------------------------- */
+        
+        /* Loading Screen */
+        .loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 10000;
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .loader-bar {
+            width: 200px; height: 2px; background: #333;
+            position: relative; overflow: hidden;
+        }
+        .loader-progress {
+            position: absolute; top: 0; left: 0; bottom: 0; width: 0%;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            animation: loadProgress 1.5s ease-in-out forwards;
+        }
+        @keyframes loadProgress { 0% { width: 0%; } 100% { width: 100%; } }
+
+        /* NEW: Rotating Background Pattern */
+        .rotating-bg {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 200vmax; height: 200vmax; /* Huge to cover corners */
+            z-index: -1;
+            background-image: url('https://www.transparenttextures.com/patterns/cubes.png');
+            background-size: 100px;
+            background-repeat: repeat;
+            opacity: 0.15; /* Subtle texture */
+            pointer-events: none;
+            /* Rotation is handled via JS variable for performance */
+            transform: translate(-50%, -50%) rotate(var(--bg-rotate));
+            will-change: transform;
+        }
+
+        /* Orb Glow (Behind everything) */
+        .orb-glow {
+            position: fixed; top: 50%; left: 50%; width: 60vw; height: 60vw;
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.08), transparent 60%);
+            transform: translate(-50%, -50%);
+            pointer-events: none; z-index: -2;
+            animation: pulseGlow 5s infinite alternate;
+        }
+        @keyframes pulseGlow { 0% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.1); } }
+
+        /* Custom Cursor */
+        .cursor-dot {
+            position: fixed; top: 0; left: 0;
+            width: 8px; height: 8px; background: var(--accent);
+            border-radius: 50%; pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        .cursor-ring {
+            position: fixed; top: 0; left: 0;
+            width: 40px; height: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%; pointer-events: none; z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background 0.3s, border-color 0.3s;
+        }
+
+        /* Scroll Progress Line */
+        .scroll-line {
+            position: fixed; top: 0; right: 0; width: 4px; height: 0%;
+            background: var(--accent); z-index: 9000;
+        }
+
+        /* ----------------------------------------------------------------
+           3. LAYOUT & SECTIONS
+           ---------------------------------------------------------------- */
+        h1, h2, h3 { font-family: 'Syncopate', sans-serif; text-transform: uppercase; margin: 0; line-height: 0.9; }
+        
+        .skew-wrapper { will-change: transform; transform-origin: center center; transform: skewY(var(--skew)); }
+
+        section {
+            position: relative; min-height: 100vh; width: 100%;
+            padding: 0 5vw; display: flex; flex-direction: column; justify-content: center;
+        }
+
+        /* IMAGES WITH WARP FILTER */
+        .warp-img {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: url(#turbulence-filter); 
+            transition: transform 0.3s;
+        }
+
+        /* HERO */
+        .hero { align-items: center; text-align: center; }
+        .hero-title {
+            font-size: 13vw; font-weight: 800; color: transparent;
+            -webkit-text-stroke: 2px white; position: relative; display: inline-block;
+            cursor: default;
+        }
+        /* Magnetic Button */
+        .btn-magnetic {
+            margin-top: 5vh; padding: 20px 40px;
+            background: transparent; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50px; color: white; font-family: 'Syncopate', sans-serif;
+            text-transform: uppercase; cursor: none;
+            transition: all 0.3s ease; position: relative; overflow: hidden;
+            display: inline-block;
+        }
+        .btn-magnetic:hover { background: var(--accent); color: black; border-color: var(--accent); box-shadow: 0 0 30px var(--accent); }
+
+        /* HORIZONTAL SCROLL SECTION */
+        .horizontal-section {
+            padding: 0; overflow: hidden; height: 100vh;
+            background: rgba(8, 8, 8, 0.8); display: flex; align-items: center;
+        }
+        .horizontal-wrapper {
+            display: flex; flex-wrap: nowrap; height: 80vh; padding-left: 5vw;
+        }
+        .h-item {
+            flex: 0 0 60vw; height: 100%; margin-right: 5vw;
+            position: relative; display: flex; flex-direction: column; justify-content: center;
+            border-left: 1px solid rgba(255,255,255,0.1); padding-left: 2vw;
+        }
+        .h-visual {
+            width: 100%; height: 60%; overflow: hidden; margin-bottom: 20px;
+        }
+        .h-num { font-size: 8rem; color: rgba(255,255,255,0.05); font-family: 'Syncopate'; position: absolute; top: 0; left: 2vw; }
+        .h-title { font-size: 4rem; color: white; margin-bottom: 1rem; }
+        .h-desc { font-size: 1.2rem; color: #888; max-width: 500px; }
+
+        /* PORTAL */
+        .portal-section { padding: 0; background: #000; height: 100vh; }
+        .portal-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+        .portal-mask {
+            width: 30vw; height: 30vw; background: #111;
+            clip-path: circle(50% at 50% 50%);
+            display: flex; align-items: center; justify-content: center;
+            position: relative; z-index: 2;
+        }
+        .portal-img { width: 100vw; height: 100vh; object-fit: cover; opacity: 0.6; }
+        .portal-text { position: absolute; z-index: 3; font-size: 8vw; color: white; mix-blend-mode: overlay; pointer-events: none; }
+
+        /* 3D CARDS */
+        .gallery { padding-top: 15vh; z-index: 5; background: transparent; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; perspective: 1000px; }
+        .tilt-card {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1);
+            padding: 40px; border-radius: 15px; transform-style: preserve-3d;
+            transition: border-color 0.3s; height: 400px; display: flex; flex-direction: column; justify-content: flex-end;
+            backdrop-filter: blur(5px);
+        }
+        .card-content { transform: translateZ(40px); }
+        .tilt-card:hover { border-color: var(--accent); background: rgba(0, 242, 255, 0.05); }
+
+        /* FOOTER */
+        .footer { min-height: 60vh; align-items: center; justify-content: center; }
+        .footer-cta { font-size: 6vw; text-align: center; }
+        .footer-cta span { display: block; font-size: 2rem; color: var(--accent); letter-spacing: 5px; margin-bottom: 20px; }
+
+        /* SVG FILTER (Hidden) */
+        .svg-filters { position: absolute; width: 0; height: 0; pointer-events: none; }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .hero-title { font-size: 16vw; }
+            .h-item { flex: 0 0 85vw; }
+            .gallery-grid { grid-template-columns: 1fr; }
+            .portal-mask { width: 70vw; height: 70vw; }
+        }
+
+        /* LENIS */
+        html.lenis, html.lenis body { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+        .lenis.lenis-stopped { overflow: hidden; }
+    </style>
+</head>
+<body>
+
+    <!-- SYSTEM FX -->
+    <div class="loader">
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+    </div>
+    
+    <div class="cursor-dot"></div><div class="cursor-ring"></div>
+    <div class="scroll-line"></div>
+    
+    <!-- ROTATING BACKGROUND -->
+    <div class="rotating-bg"></div>
+    <div class="orb-glow"></div>
+
+    <!-- SVG FILTER FOR LIQUID DISTORTION -->
+    <svg class="svg-filters">
+        <filter id="turbulence-filter">
+            <feTurbulence type="fractalNoise" baseFrequency="0.01 0.01" numOctaves="1" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" />
+        </filter>
+    </svg>
+
+    <main>
+        
+        <!-- HERO -->
+        <section class="hero">
+            <div class="skew-wrapper">
+                <h1 class="hero-title" data-magnetic>AETHER</h1>
+                <div class="hero-subtitle reveal-up" style="letter-spacing: 0.5rem; margin-top: 20px; color: #888;">KINETIC WEB EXPERIENCE</div>
+                <button class="btn-magnetic" data-magnetic>Enter System</button>
+            </div>
+        </section>
+
+        <!-- SPEED MARQUEE (SCROLL LINKED) -->
+        <section style="padding: 5vh 0; overflow: hidden; background: var(--accent); color: black;">
+            <div class="marquee-track" style="display: flex; white-space: nowrap;">
+                <!-- Content duplicated to allow for long scrolling area -->
+                <div class="marquee-item" style="font-size: 6vw; font-family: 'Syncopate'; font-weight: 800; margin-right: 4vw;">
+                    FLUIDITY • VELOCITY • MAGNETISM • FLUIDITY • VELOCITY • MAGNETISM • FLUIDITY • VELOCITY • MAGNETISM • FLUIDITY • VELOCITY • MAGNETISM •
+                </div>
+            </div>
+        </section>
+
+        <!-- HORIZONTAL TIME WARP SECTION -->
+        <section class="horizontal-section">
+            <div class="horizontal-wrapper">
+                
+                <!-- Panel 1 -->
+                <div class="h-item">
+                    <span class="h-num">01</span>
+                    <div class="h-visual">
+                        <img src="https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?q=80&w=1000&auto=format&fit=crop" class="warp-img" alt="Liquid">
+                    </div>
+                    <h2 class="h-title">LIQUID</h2>
+                    <p class="h-desc">Content behaves like a fluid, distorting based on the velocity of your interaction.</p>
+                </div>
+
+                <!-- Panel 2 -->
+                <div class="h-item">
+                    <span class="h-num">02</span>
+                    <div class="h-visual">
+                        <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop" class="warp-img" alt="Abstract">
+                    </div>
+                    <h2 class="h-title">GRAVITY</h2>
+                    <p class="h-desc">Elements have weight. Magnetic buttons pull your cursor into their orbit.</p>
+                </div>
+
+                <!-- Panel 3 -->
+                <div class="h-item">
+                    <span class="h-num">03</span>
+                    <div class="h-visual">
+                        <img src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1000&auto=format&fit=crop" class="warp-img" alt="Neon">
+                    </div>
+                    <h2 class="h-title">DEPTH</h2>
+                    <p class="h-desc">A portal to another dimension. Scroll to expand the void and enter.</p>
+                </div>
+
+                <!-- Panel 4 -->
+                <div class="h-item" style="border:none; justify-content:center; align-items:center;">
+                    <h2 style="font-size: 8vw; color: var(--accent); text-align: center;">KEEP<br>SCROLLING</h2>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- THE PORTAL -->
+        <section class="portal-section">
+            <div class="portal-wrapper">
+                <div class="portal-mask">
+                    <img src="https://images.unsplash.com/photo-1480796927426-f609979314bd?q=80&w=1000&auto=format&fit=crop" class="portal-img" alt="Portal">
+                </div>
+                <h2 class="portal-text">DIVE</h2>
+            </div>
+        </section>
+
+        <!-- 3D CARDS -->
+        <section class="gallery">
+            <div style="text-align: center; margin-bottom: 50px;">
+                <h2 style="font-size: 5vw; color: #fff;">ARCHITECTURES</h2>
+            </div>
+            <div class="gallery-grid">
+                <div class="tilt-card" data-magnetic-strength="10">
+                    <div class="card-content">
+                        <h3 style="font-size: 2rem; color: var(--accent); margin-bottom: 10px;">React</h3>
+                        <p style="color: #888;">Responsive physics engine.</p>
+                    </div>
+                </div>
+                <div class="tilt-card" data-magnetic-strength="10">
+                    <div class="card-content">
+                        <h3 style="font-size: 2rem; color: var(--accent); margin-bottom: 10px;">Adapt</h3>
+                        <p style="color: #888;">Fluid layouts for any device.</p>
+                    </div>
+                </div>
+                <div class="tilt-card" data-magnetic-strength="10">
+                    <div class="card-content">
+                        <h3 style="font-size: 2rem; color: var(--accent); margin-bottom: 10px;">Evolve</h3>
+                        <p style="color: #888;">Constant state of motion.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <section class="footer">
+            <div class="footer-cta skew-wrapper">
+                <span>SYSTEM READY</span>
+                <button class="btn-magnetic" data-magnetic>INITIATE</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SCRIPTS -->
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // 1. SETUP & PRELOADER
+        window.addEventListener('load', () => {
+            const loader = document.querySelector('.loader');
+            setTimeout(() => {
+                gsap.to(loader, { opacity: 0, duration: 0.8, onComplete: () => loader.style.display = 'none' });
+            }, 1600);
+        });
+
+        // 2. SMOOTH SCROLL (LENIS)
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            smooth: true,
+            smoothTouch: false
+        });
+
+        gsap.registerPlugin(ScrollTrigger);
+        
+        // Link GSAP to Lenis
+        lenis.on('scroll', (e) => {
+            ScrollTrigger.update();
+            
+            // Scroll Progress Line
+            const progress = e.scroll / (document.body.scrollHeight - window.innerHeight);
+            gsap.to('.scroll-line', { height: `${progress * 100}%`, duration: 0.1 });
+
+            // BACKGROUND ROTATION (Linked to Scroll Position)
+            // Divide scroll by 20 to control speed.
+            const rotate = e.animatedScroll / 20;
+            document.querySelector('.rotating-bg').style.setProperty('--bg-rotate', `${rotate}deg`);
+        });
+        
+        gsap.ticker.add((time) => lenis.raf(time * 1000));
+        gsap.ticker.lagSmoothing(0);
+
+        // 3. MAGNETIC BUTTONS & CURSOR LOGIC
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorRing = document.querySelector('.cursor-ring');
+        const magneticElements = document.querySelectorAll('[data-magnetic]');
+
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0.1 });
+            gsap.to(cursorRing, { x: e.clientX, y: e.clientY, duration: 0.3 });
+            
+            magneticElements.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const deltaX = e.clientX - centerX;
+                const deltaY = e.clientY - centerY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                
+                if (distance < (rect.width / 2 + 100)) {
+                    gsap.to(el, { x: deltaX * 0.2, y: deltaY * 0.2, duration: 0.3, ease: "power2.out" });
+                    gsap.to(cursorRing, { width: 60, height: 60, borderColor: 'var(--accent)', duration: 0.3 });
+                } else {
+                    gsap.to(el, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
+                }
+            });
+        });
+
+        magneticElements.forEach(el => {
+            el.addEventListener('mouseleave', () => {
+                gsap.to(cursorRing, { width: 40, height: 40, borderColor: 'rgba(255,255,255,0.3)', duration: 0.3 });
+            });
+        });
+
+        // 4. LIQUID VELOCITY DISTORTION & SKEW
+        const displacement = document.querySelector('feDisplacementMap');
+        
+        lenis.on('scroll', (e) => {
+            const velocity = Math.abs(e.velocity);
+            const scale = Math.min(velocity * 0.5, 50);
+            
+            gsap.to(displacement, { attr: { scale: scale }, duration: 0.2 });
+            
+            const skew = Math.max(Math.min(e.velocity / 200, 5), -5);
+            document.querySelectorAll('.skew-wrapper').forEach(el => {
+                el.style.transform = `skewY(${skew}deg)`;
+            });
+        });
+
+        // 5. HORIZONTAL SCROLL SECTION
+        const horizSection = document.querySelector('.horizontal-section');
+        const horizWrapper = document.querySelector('.horizontal-wrapper');
+        const getScrollAmount = () => -(horizWrapper.scrollWidth - window.innerWidth);
+
+        gsap.to(horizWrapper, {
+            x: getScrollAmount,
+            ease: "none",
+            scrollTrigger: {
+                trigger: ".horizontal-section",
+                start: "top top",
+                end: () => `+=${horizWrapper.scrollWidth - window.innerWidth}`,
+                pin: true,
+                scrub: 1,
+                invalidateOnRefresh: true
+            }
+        });
+
+        // 6. PORTAL PINNING
+        const portalTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: ".portal-section",
+                start: "top top",
+                end: "+=200%",
+                scrub: true,
+                pin: true,
+            }
+        });
+        
+        portalTl
+            .to(".portal-mask", {
+                clipPath: "circle(100% at 50% 50%)",
+                width: "100vw", height: "100vh",
+                duration: 1, ease: "power2.inOut"
+            })
+            .to(".portal-img", { scale: 1, opacity: 1, duration: 1 }, "<")
+            .to(".portal-text", { scale: 5, opacity: 0, duration: 0.5 }, 0);
+
+        // 7. MARQUEE SCROLL (LINKED TO VERTICAL SCROLL)
+        // We set the initial position and then scrub xPercent from -50% to 50% based on total page scroll
+        gsap.fromTo('.marquee-track', 
+            { xPercent: -80 }, // Start shifted slightly left
+            { 
+                xPercent: 80, // Move to right (Left-to-Right movement)
+                ease: "none",
+                scrollTrigger: {
+                    trigger: "body", // Track entire page
+                    start: "top top",
+                    end: "bottom bottom",
+                    scrub: 1 // Link to scrollbar
+                }
+            }
+        );
+
+        // 8. 3D CARD TILT
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const xPct = (x / rect.width - 0.5) * 20;
+                const yPct = (y / rect.height - 0.5) * -20;
+                card.style.transform = `perspective(1000px) rotateX(${yPct}deg) rotateY(${xPct}deg)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0) rotateY(0)`;
+            });
+        });
+
+    </script>
+</body>
+</html>
